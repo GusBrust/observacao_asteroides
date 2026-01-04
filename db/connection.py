@@ -1,4 +1,4 @@
-import pyodbc
+import pypyodbc
 import os
 from dotenv import load_dotenv
 
@@ -38,9 +38,9 @@ def get_connection(servidor=None, porta=None, utilizador=None, password=None, ba
             f"TrustServerCertificate={trust_cert};"
             f"Connection Timeout={timeout};"
         )
-        connection = pyodbc.connect(connection_string)
+        connection = pypyodbc.connect(connection_string)
         return connection
-    except pyodbc.Error as e:
+    except pypyodbc.Error as e:
         print(f"Erro ao conectar à base de dados: {e}")
         raise
 
