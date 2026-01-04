@@ -129,51 +129,92 @@ class ConexaoTab(BaseTab):
         
         def testar():
             try:
-                self.conn_status_label.config(
-                    text="Status: Testando conexão...", fg="orange")
+                # Atualizar status na thread principal
+                self.app.root.after(0, lambda: self.conn_status_label.config(
+                    text="Status: Testando conexão...", fg="orange"))
                 
                 # Usar o gerenciador de conexão da aplicação
                 self.app.connection_manager.connect(
                     servidor, porta, utilizador, password, base_dados
                 )
                 
-                # Testar a conexão
+                # Verificar se a conexão foi estabelecida com sucesso
+                # O connect() já testa a conexão, então se chegou aqui, está OK
+                if not self.app.connection_manager.is_connected:
+                    raise Exception("Conexão não foi marcada como ativa")
+                
+                # Obter a conexão para confirmar
                 conn = self.app.connection_manager.get_connection()
-                if conn:
-                    cursor = conn.cursor()
-                    cursor.execute("SELECT 1")
-                    cursor.close()
+                if not conn:
+                    raise Exception("Não foi possível obter a conexão após estabelecimento")
+                
+                # Atualizar status na UI (thread principal)
+                self.app.root.after(0, lambda: self.conn_status_label.config(
+                    text="Status: ✅ Conexão estabelecida e ativa!", fg="green"))
+                
+                # Mostrar mensagem de sucesso (thread principal)
+                self.app.root.after(0, lambda: messagebox.showinfo("Sucesso", 
+                    "Conexão estabelecida com sucesso!\nA conexão está ativa para todas as abas."))
+                
+                # Atualizar todas as abas que têm método atualizar
+                # Adicionar pequeno delay para garantir que a conexão está totalmente pronta
+                def atualizar_abas():
+                    import time
+                    time.sleep(0.5)  # Pequeno delay para garantir sincronização
                     
-                    self.conn_status_label.config(
-                        text="Status: ✅ Conexão estabelecida e ativa!", fg="green")
+                    # Verificar novamente se ainda está conectado
+                    if not self.app.connection_manager.is_connected:
+                        print("Conexão perdida antes de atualizar abas")
+                        return
                     
-                    # Atualizar todas as abas que têm método atualizar
-                    def atualizar_abas():
-                        for tab_name, tab in self.app.tabs.items():
-                            if hasattr(tab, 'atualizar') and tab_name != 'conexao':
-                                try:
-                                    tab.atualizar()
-                                except Exception as e:
-                                    # Não mostrar erros ao atualizar abas após conexão
-                                    print(f"Erro ao atualizar {tab_name}: {e}")
+                    # Coletar abas para atualizar
+                    abas_para_atualizar = []
+                    for tab_name, tab in self.app.tabs.items():
+                        if hasattr(tab, 'atualizar') and tab_name != 'conexao':
+                            abas_para_atualizar.append((tab_name, tab))
                     
-                    messagebox.showinfo("Sucesso", 
-                        "Conexão estabelecida com sucesso!\nA conexão está ativa para todas as abas.")
+                    # Atualizar cada aba na thread principal usando after()
+                    def atualizar_uma_aba(tab_name, tab, index):
+                        try:
+                            # Verificar conexão antes de cada atualização
+                            if self.app.connection_manager.is_connected:
+                                tab.atualizar()
+                                print(f"✓ Aba {tab_name} atualizada")
+                            else:
+                                print(f"Pulando atualização de {tab_name}: conexão perdida")
+                        except Exception as e:
+                            # Não mostrar erros ao atualizar abas após conexão
+                            # Apenas logar para debug
+                            print(f"Erro ao atualizar {tab_name}: {e}")
+                            import traceback
+                            traceback.print_exc()
+                        
+                        # Agendar próxima atualização se houver mais abas
+                        # Aumentar delay para evitar conflitos de conexão (300ms entre cada)
+                        if index + 1 < len(abas_para_atualizar):
+                            next_tab_name, next_tab = abas_para_atualizar[index + 1]
+                            self.app.root.after(300 * (index + 1), 
+                                lambda tn=next_tab_name, t=next_tab, i=index+1: atualizar_uma_aba(tn, t, i))
                     
-                    # Atualizar abas em thread separada para não travar UI
-                    threading.Thread(target=atualizar_abas, daemon=True).start()
-                else:
-                    raise Exception("Não foi possível obter a conexão")
+                    # Iniciar atualização da primeira aba
+                    if abas_para_atualizar:
+                        first_tab_name, first_tab = abas_para_atualizar[0]
+                        self.app.root.after(0, 
+                            lambda tn=first_tab_name, t=first_tab, i=0: atualizar_uma_aba(tn, t, i))
+                
+                # Atualizar abas em thread separada para não travar UI
+                threading.Thread(target=atualizar_abas, daemon=True).start()
                     
             except Exception as e:
                 self.app.connection_manager.disconnect()
-                self.conn_status_label.config(
-                    text=f"Status: ❌ Erro na conexão", fg="red")
+                # Atualizar status na thread principal
+                self.app.root.after(0, lambda: self.conn_status_label.config(
+                    text=f"Status: ❌ Erro na conexão", fg="red"))
                 # Mostrar erro apenas uma vez
                 error_msg = str(e)
                 # Evitar mostrar múltiplos erros iguais
                 if "Já existe uma tentativa" not in error_msg:
-                    messagebox.showerror("Erro", f"Erro ao conectar:\n{error_msg}")
+                    self.app.root.after(0, lambda: messagebox.showerror("Erro", f"Erro ao conectar:\n{error_msg}"))
         
         threading.Thread(target=testar, daemon=True).start()
     

@@ -97,13 +97,14 @@ class AsteroidesTab(BaseTab):
             if asteroides:
                 for ast in asteroides:
                     try:
+                        # Os dados já vêm convertidos do backend
                         self.tree_asteroides.insert("", tk.END, values=(
                             ast.get('Asteroide_ID', ''),
                             ast.get('Nome_Completo', ''),
                             ast.get('Nome', ''),
                             ast.get('SPKID', ''),
-                            'Sim' if ast.get('neo') else 'Não',
-                            'Sim' if ast.get('pha') else 'Não',
+                            'Sim' if ast.get('neo') == 1 else 'Não',  # neo já é INT 0/1
+                            'Sim' if ast.get('pha') == 1 else 'Não',  # pha já é INT 0/1
                             ast.get('Diametro', ''),
                             ast.get('Magnitude', '')
                         ))

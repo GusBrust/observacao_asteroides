@@ -1,0 +1,7 @@
+{
+    "servidor": "localhost",
+    "porta": "1433",
+    "utilizador": "sa",
+    "password": "i8nQb*XWAV",
+    "base_dados": "BD_PL1_05"
+}

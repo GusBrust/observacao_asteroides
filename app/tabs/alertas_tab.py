@@ -72,6 +72,7 @@ class AlertasTab(BaseTab):
                 if filtro == "Todos":
                     alertas = backend.obter_alertas()
                 else:
+                    # Passar o texto da prioridade diretamente
                     alertas = backend.obter_alertas_por_prioridade(filtro)
                 
                 self.app.root.after(
@@ -92,22 +93,36 @@ class AlertasTab(BaseTab):
                 self.tree_alertas.delete(item)
             
             if alertas:
+                print(f"Carregando {len(alertas)} alertas...")  # Debug
                 for alerta in alertas:
                     try:
                         data_str = format_date(alerta.get('Data_Geracao', ''))
                         
+                        # Obter nome do asteroide ou SPKID como fallback
+                        asteroide_nome = alerta.get('Asteroide_Nome', '') or alerta.get('SPKID', 'N/A')
+                        
+                        # Obter prioridade (pode ser número ou texto)
+                        prioridade = alerta.get('Nivel_Prioridade', '')
+                        if isinstance(prioridade, (int, float)):
+                            prioridade_str = f"Nível {int(prioridade)}"
+                        else:
+                            prioridade_str = str(prioridade) if prioridade else 'N/A'
+                        
                         self.tree_alertas.insert("", tk.END, values=(
                             data_str,
-                            alerta.get('Asteroide_Nome',
-                                       alerta.get('SPKID', '')),
-                            alerta.get('Descricao', ''),
-                            alerta.get('Tipo_Alerta_Descricao', ''),
-                            alerta.get('Nivel_Prioridade', ''),
-                            alerta.get('Estado', '')
+                            asteroide_nome,
+                            alerta.get('Descricao', 'N/A'),
+                            alerta.get('Tipo_Alerta_Descricao', 'N/A'),
+                            prioridade_str,
+                            alerta.get('Estado', 'N/A')
                         ))
                     except Exception as e2:
                         print(f"Erro ao processar alerta: {e2}")
+                        import traceback
+                        traceback.print_exc()
                         continue
+            else:
+                print("Nenhum alerta encontrado na base de dados")  # Debug
         finally:
             self.loading = False
             self.show_loading(False)
