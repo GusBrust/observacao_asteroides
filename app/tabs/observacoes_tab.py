@@ -62,8 +62,6 @@ class ObservacoesTab(BaseTab):
             try:
                 from app.backend import obter_observacoes
                 observacoes = obter_observacoes()
-                if observacoes:
-                    print(f"Primeira observação: {observacoes[0]}")
                 self.app.root.after(
                     0, lambda: self._atualizar_treeview(observacoes))
             except Exception as e:
@@ -82,13 +80,8 @@ class ObservacoesTab(BaseTab):
                 self.tree_observacoes.delete(item)
             
             if observacoes:
-                print(f"Processando {len(observacoes)} observações para exibição")
-                for idx, obs in enumerate(observacoes):
+                for obs in observacoes:
                     try:
-                        # Debug: mostrar primeira observação completa
-                        if idx == 0:
-                            print(f"DEBUG - Primeira observação completa: {obs}")
-                        
                         # Formatar data
                         data_value = obs.get('Data_Observacao')
                         if data_value:
@@ -116,10 +109,6 @@ class ObservacoesTab(BaseTab):
                         duracao = str(duracao) if duracao is not None else '0'
                         modo = str(modo) if modo is not None else ''
                         
-                        # Debug: mostrar valores antes de inserir
-                        if idx == 0:
-                            print(f"DEBUG - Valores a inserir: data={data_str}, asteroide={asteroide}, astronomo={astronomo}")
-                        
                         self.tree_observacoes.insert("", tk.END, values=(
                             data_str,
                             asteroide,
@@ -130,12 +119,11 @@ class ObservacoesTab(BaseTab):
                             modo
                         ))
                     except Exception as e2:
-                        print(f"Erro ao processar observação {idx}: {e2}")
+                        print(f"Erro ao processar observação: {e2}")
                         import traceback
                         traceback.print_exc()
                         print(f"Dados da observação: {obs}")
                         continue
-                print(f"✓ {len(observacoes)} observações exibidas na tabela")
             else:
                 print("Nenhuma observação encontrada na base de dados")
         finally:

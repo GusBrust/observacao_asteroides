@@ -639,7 +639,6 @@ def obter_observacoes():
                 resultados.append(normalized_dict)
                 row_count += 1
             
-            print(f"✓ obter_observacoes: {row_count} observações encontradas")
             return resultados
         finally:
             _safe_close_cursor(cursor)
@@ -843,7 +842,7 @@ def obter_proximos_asteroides():
                 FROM dbo.Asteroide a
                 INNER JOIN dbo.Parametro_Orbital po ON a.id_asteroide = po.id_asteroide
                 WHERE po.moid_ld IS NOT NULL AND po.moid_ld < 10
-                ORDER BY po.moid_ld ASC
+                ORDER BY po.tp DESC
             """)
             
             columns = [column[0] for column in cursor.description]

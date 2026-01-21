@@ -78,10 +78,7 @@ class AlertasTab(BaseTab):
                 self.app.root.after(
                     0, lambda: self._atualizar_treeview(alertas))
             except Exception as e:
-                import traceback
                 error_msg = f"Erro ao carregar alertas: {str(e)}"
-                print(f"Erro: {error_msg}")
-                print(traceback.format_exc())
                 self.app.root.after(0, lambda: self._mostrar_erro(error_msg))
         
         threading.Thread(target=load_in_thread, daemon=True).start()
@@ -93,7 +90,6 @@ class AlertasTab(BaseTab):
                 self.tree_alertas.delete(item)
             
             if alertas:
-                print(f"Carregando {len(alertas)} alertas...")  # Debug
                 for alerta in alertas:
                     try:
                         data_str = format_date(alerta.get('Data_Geracao', ''))
@@ -116,13 +112,8 @@ class AlertasTab(BaseTab):
                             prioridade_str,
                             alerta.get('Estado', 'N/A')
                         ))
-                    except Exception as e2:
-                        print(f"Erro ao processar alerta: {e2}")
-                        import traceback
-                        traceback.print_exc()
+                    except Exception:
                         continue
-            else:
-                print("Nenhum alerta encontrado na base de dados")  # Debug
         finally:
             self.loading = False
             self.show_loading(False)

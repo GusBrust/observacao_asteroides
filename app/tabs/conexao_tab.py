@@ -179,15 +179,8 @@ class ConexaoTab(BaseTab):
                             # Verificar conexão antes de cada atualização
                             if self.app.connection_manager.is_connected:
                                 tab.atualizar()
-                                print(f"✓ Aba {tab_name} atualizada")
-                            else:
-                                print(f"Pulando atualização de {tab_name}: conexão perdida")
-                        except Exception as e:
-                            # Não mostrar erros ao atualizar abas após conexão
-                            # Apenas logar para debug
-                            print(f"Erro ao atualizar {tab_name}: {e}")
-                            import traceback
-                            traceback.print_exc()
+                        except Exception:
+                            pass
                         
                         # Agendar próxima atualização se houver mais abas
                         # Aumentar delay para evitar conflitos de conexão (300ms entre cada)

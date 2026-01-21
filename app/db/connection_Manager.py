@@ -181,4 +181,4 @@ class ConnectionManager:
 
 if __name__ == "__main__":
     manager = ConnectionManager()
-    print(manager.test_connection())
+    manager.test_connection()
